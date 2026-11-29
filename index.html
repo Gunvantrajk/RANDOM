@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Meet Gunvantraj Kumawat and play a quick reaction-time game.">
+<title>Gunvantraj Kumawat | About &amp; Quick Tap</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10131a; color: #f4f2ea; --lime: #dcfa87; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .wrap { width: min(1120px, calc(100% - 36px)); margin-inline: auto; }
+  header, nav { display: flex; align-items: center; gap: 1.25rem; }
+  header { justify-content: space-between; padding-block: 24px; border-bottom: 1px solid #3b414c; }
+  a { color: inherit; text-decoration: none; }
+  nav a:hover { color: var(--lime); }
+  .brand { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--lime); color: #17200d; font-weight: 900; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(22px, 5vw, 70px); align-items: center; padding-block: clamp(42px, 10vw, 120px); }
+  h1 { font-size: clamp(2.25rem, 6vw, 5.35rem); line-height: .98; letter-spacing: -.075em; margin: .2em 0 .28em; }
+  h1 span { display: block; color: var(--lime); }
+  p { line-height: 1.6; color: #c3c8d2; }
+  .intro { max-width: 36ch; }
+  .eyebrow { font: 700 .9rem ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+  .game { background: #1b202b; border: 1px solid #404858; border-radius: 28px; padding: clamp(16px, 3vw, 34px); }
+  h2 { margin: 0; font-size: clamp(1.9rem, 4vw, 3rem); letter-spacing: -.05em; }
+  .game > p { margin: .4rem 0 1.2rem; }
+  button { font: inherit; cursor: pointer; }
+  #pad { width: 100%; min-height: 165px; border: 2px solid #68778d; border-radius: 18px; background: #2b3445; color: white; font-size: 1.4rem; font-weight: 800; touch-action: manipulation; }
+  #pad.waiting { background: #51432c; border-color: #e0b56f; }
+  #pad.ready { background: var(--lime); border-color: var(--lime); color: #17200d; }
+  :focus-visible { outline: 3px solid #b4a6ff; outline-offset: 4px; }
+  #message { min-height: 3.2em; }
+  dl { display: flex; gap: 2rem; margin: 0; border-top: 1px solid #404858; padding-top: 1rem; }
+  dt { color: #c3c8d2; font-size: .875rem; }
+  dd { margin: .25rem 0 0; font: 700 1.15rem ui-monospace, monospace; }
+  footer { padding-block: 20px 32px; border-top: 1px solid #3b414c; color: #c3c8d2; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="./" aria-label="Gunvantraj Kumawat home">GK</a>
+  <nav aria-label="Page sections"><a href="#about">About</a><a href="#game">Play</a></nav>
+</header>
+<main class="wrap">
+  <!-- Edit this section to update your introduction. -->
+  <section id="about" aria-labelledby="name">
+    <p class="eyebrow">Hello, I’m</p>
+    <h1 id="name">Gunvantraj <span>Kumawat</span></h1>
+    <p class="intro">I studied chemistry before completing my MCA. I’m building small web projects and exploring what I can do with React, SQL, and automation.</p>
+  </section>
+  <section id="game" class="game" aria-labelledby="game-title">
+    <h2 id="game-title">Quick Tap</h2>
+    <p>Start a round, then tap the moment the pad turns green and says “Tap now!”</p>
+    <button id="pad" type="button" aria-describedby="message">Start round</button>
+    <p id="message" role="status">Use touch, a mouse, or Enter or Space when the pad is focused.</p>
+    <dl>
+      <div><dt>Last time</dt><dd id="last">—</dd></div>
+      <div><dt>Best this visit</dt><dd id="best">—</dd></div>
+    </dl>
+  </section>
+</main>
+<footer class="wrap">Gunvantraj Kumawat</footer>
+<script>
+  const pad = document.querySelector('#pad');
+  const message = document.querySelector('#message');
+  const last = document.querySelector('#last');
+  const best = document.querySelector('#best');
+
+  let phase = 'idle';
+  let timer;
+  let readyAt;
+  let bestTime = Infinity;
+
+  function resetRound(label, feedback) {
+    clearTimeout(timer);
+    phase = 'idle';
+    pad.className = '';
+    pad.textContent = label;
+    message.textContent = feedback;
+  }
+
+  pad.addEventListener('keydown', event => {
+    if (event.repeat && ['Enter', ' '].includes(event.key)) event.preventDefault();
+  });
+
+  pad.addEventListener('click', () => {
+    if (phase === 'waiting') {
+      resetRound('Try again', 'Too early! Wait for “Tap now!” before pressing.');
+      return;
+    }
+
+    if (phase === 'ready') {
+      const time = Math.round(performance.now() - readyAt);
+      bestTime = Math.min(bestTime, time);
+      last.textContent = time + ' ms';
+      best.textContent = bestTime + ' ms';
+      resetRound('Play again', 'Your reaction time was ' + time + ' milliseconds.');
+      return;
+    }
+
+    phase = 'waiting';
+    pad.className = 'waiting';
+    pad.textContent = 'Wait…';
+    message.textContent = 'Get ready.';
+    timer = setTimeout(() => {
+      phase = 'ready';
+      pad.className = 'ready';
+      pad.textContent = 'Tap now!';
+      message.textContent = 'Tap now!';
+      readyAt = performance.now();
+    }, 1000 + Math.random() * 2500);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && phase !== 'idle') {
+      resetRound('Start round', 'Start a new round when you’re ready.');
+    }
+  });
+</script>
+</body>
+</html>
